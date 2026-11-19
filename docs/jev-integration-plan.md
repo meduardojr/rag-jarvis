@@ -38,7 +38,7 @@ We propose one question for the Jev model:
 }
 ```
 
-> **Note**: The "about_me_summary" field in the state payload should ultimately be built dynamically from the app's actual knowledge base categories/tags (not hardcoded example text). This is a decision to finalize in the next implementation phase.
+> **Note**: The about_me_summary is built dynamically from knowledge-base categories and tags (see the helper in the consultant route that builds it).
 
 ## 3. Decision Policy (Pseudocode)
 

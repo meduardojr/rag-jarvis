@@ -198,13 +198,10 @@ Response body (out-of-scope):
 
 ## Password Protection
 
-JARVIS uses two-tier password protection:
+JARVIS uses password protection for:
 
 1. **Knowledge Base Writes**: Adding, editing, or deleting entries requires password verification
-2. **Paid Model Usage**: Using Claude, GPT, or other paid models requires password verification
-3. **Knowledge Base Reads**: Viewing the knowledge base list (GET /api/knowledge-entries) requires password verification to see real content; unverified sessions receive only placeholder data.
-
-Free tier models (Gemini Flash, Groq Llama) work without password verification.
+2. **Knowledge Base Reads**: Viewing the knowledge base list (GET /api/knowledge-entries) requires password verification to see real content; unverified sessions receive only placeholder data.
 
 ## Performance Metrics
 

@@ -54,7 +54,7 @@ This document outlines the planned, in-progress, and completed features for the 
 - 🚧 Export/import knowledge base
 - 🚧 Session expiry + rate limiting
 - 🚧 External API request: allow external websites to make API requests with bearer token + URL referrer validation
-- 🚧 Chat Consultant — Phase 3: dead code removed
+- 🚧 Chat Consultant — implemented, pending my final verification
 
 ## Upcoming
 - 🔜 Version history for knowledge entries
@@ -66,6 +66,8 @@ This document outlines the planned, in-progress, and completed features for the 
 - 🔜 Browser extension for quick capture
 - 🔜 Auto-ingest from GitHub, Notion, Obsidian
 - 🔜 Multi-user auth (if needed)
+- 🔜 Chat Consultant multi-turn follow-ups
+- 🔜 Remove unused generated_prompts plumbing (API route, provider state, skeleton components)
 
 ## Notes
 - This roadmap is updated whenever there is a significant change related to planned features.
