@@ -83,7 +83,7 @@ Knowledge Base Reads: Viewing the knowledge base list (GET /api/knowledge-entrie
 
 - Node.js 18+
 - Neon account with pgvector extension enabled
-- OpenAI and TypeSafe API keys
+- API keys for at least one LLM provider (OpenAI, Gemini, or Groq) and TypeSafe
 
 ### Environment Variables
 
@@ -93,11 +93,13 @@ Create a `.env.local` file with:
 # Database (from Neon Console)
 DATABASE_URL=postgresql://user:pass@host/dbname?sslmode=require
 
-# Required: OpenAI for embeddings and consultant answers
-OPENAI_API_KEY=sk-...
-
 # Required: TypeSafe Jev for scope classification
 TYPESAFE_API_KEY=...
+
+# Required: At least one LLM provider API key
+OPENAI_API_KEY=sk-...
+GEMINI_API_KEY=...
+GROQ_API_KEY=...
 ```
 
 ### Installation
@@ -141,9 +143,13 @@ On first run, JARVIS will automatically create the required tables:
 Request body:
 ```json
 {
-  "question": "What is my preferred backend stack?"
+  "question": "What is my preferred backend stack?",
+  "provider": "openai",
+  "model": "gpt-3.5-turbo"
 }
 ```
+
+Optional `provider` (`openai`, `gemini`, `groq`) and `model` fields. If omitted, the defaults from Settings are used.
 
 Response body (in-scope):
 ```json

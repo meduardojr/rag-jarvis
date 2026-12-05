@@ -8,6 +8,7 @@ interface JarvisContextType {
   isLoadingKnowledgeEntries: boolean;
   isLoadingGeneratedPrompts: boolean;
   isLoadingTheme: boolean;
+  isLoadingAIConfig: boolean;
   knowledgeEntries: Array<any>;
   totalEntries: number;
   currentPage: number;
@@ -23,6 +24,10 @@ interface JarvisContextType {
   clearHistory: () => Promise<void>;
   theme: 'light' | 'dark' | 'system';
   setTheme: (theme: 'light' | 'dark' | 'system') => Promise<void>;
+  defaultProvider: 'openai' | 'gemini' | 'groq';
+  setDefaultProvider: (provider: 'openai' | 'gemini' | 'groq') => Promise<void>;
+  defaultModel: string;
+  setDefaultModel: (model: string) => Promise<void>;
   verifyPassword: (password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshData: () => Promise<void>;
@@ -42,6 +47,9 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
   const pageSize = 5; // fixed page size
   const [generatedPrompts, setGeneratedPrompts] = useState<Array<any>>([]);
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('system');
+  const [defaultProvider, setDefaultProviderState] = useState<'openai' | 'gemini' | 'groq'>('openai');
+  const [defaultModel, setDefaultModelState] = useState<string>('gpt-3.5-turbo');
+  const [isLoadingAIConfig, setIsLoadingAIConfig] = useState(false);
 
   const loadData = async () => {
     // Load each dataset independently with individual loading states
@@ -74,6 +82,16 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Failed to load theme:', error);
       setIsLoadingTheme(true); // Keep loading state true on error
+    }
+
+    // Load AI config (provider + model)
+    setIsLoadingAIConfig(true);
+    try {
+      const success = await loadAIConfig();
+      setIsLoadingAIConfig(!success);
+    } catch (error) {
+      console.error('Failed to load AI config:', error);
+      setIsLoadingAIConfig(true);
     }
   };
 
@@ -155,6 +173,20 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
 
       const data = await response.json();
       setThemeState(data?.theme || 'system');
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const loadAIConfig = async () => {
+    try {
+      const response = await fetch('/api/settings');
+      if (!response.ok) return false;
+
+      const data = await response.json();
+      setDefaultProviderState(data?.default_provider || 'openai');
+      setDefaultModelState(data?.default_model || 'gpt-3.5-turbo');
       return true;
     } catch {
       return false;
@@ -305,6 +337,38 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const setDefaultProvider = async (provider: 'openai' | 'gemini' | 'groq') => {
+    const response = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ default_provider: provider }),
+    });
+    if (response.ok) {
+      setDefaultProviderState(provider);
+    } else {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Failed to set default provider');
+    }
+  };
+
+  const setDefaultModel = async (model: string) => {
+    const response = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ default_model: model }),
+    });
+    if (response.ok) {
+      setDefaultModelState(model);
+    } else {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Failed to set default model');
+    }
+  };
+
   return (
     <JarvisContext.Provider value={{
       isPasswordVerified,
@@ -312,6 +376,7 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
       isLoadingKnowledgeEntries,
       isLoadingGeneratedPrompts,
       isLoadingTheme,
+      isLoadingAIConfig,
       knowledgeEntries,
       totalEntries,
       currentPage,
@@ -327,6 +392,10 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
       clearHistory,
       theme,
       setTheme,
+      defaultProvider,
+      setDefaultProvider,
+      defaultModel,
+      setDefaultModel,
       verifyPassword,
       logout,
       refreshData,

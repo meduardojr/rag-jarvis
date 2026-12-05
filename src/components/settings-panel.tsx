@@ -10,6 +10,7 @@ import {
   Check,
   Sliders,
   ShieldCheck,
+  Bot,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -18,15 +19,52 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
+import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useJarvis } from '@/lib/jarvis-provider';
 
+const PROVIDERS = [
+  { id: 'openai', name: 'OpenAI' },
+  { id: 'gemini', name: 'Google Gemini' },
+  { id: 'groq', name: 'Groq' },
+] as const;
+
+const MODELS = [
+  { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', provider: 'openai', tier: 'free' },
+  { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', tier: 'paid' },
+  { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', provider: 'gemini', tier: 'free' },
+  { id: 'gemini-2.0-pro', name: 'Gemini 2.0 Pro', provider: 'gemini', tier: 'paid' },
+  { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant', provider: 'groq', tier: 'free' },
+  { id: 'llama-3.1-70b-versatile', name: 'Llama 3.1 70B Versatile', provider: 'groq', tier: 'paid' },
+] as const;
+
 export function SettingsPanel() {
-  const { theme, setTheme, verifyPassword, isPasswordVerified, logout } = useJarvis();
+  const {
+    theme,
+    setTheme,
+    defaultProvider,
+    setDefaultProvider,
+    defaultModel,
+    setDefaultModel,
+    verifyPassword,
+    isPasswordVerified,
+    logout,
+  } = useJarvis();
   const [password, setPassword] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [autoPickThreshold, setAutoPickThreshold] = useState(90);
   const [minSampleSize, setMinSampleSize] = useState([5]);
   const [sessionTimeout, setSessionTimeout] = useState(30);
+
+  const providerModels = MODELS.filter((m) => m.provider === defaultProvider);
+  const selectedModel = providerModels.find((m) => m.id === defaultModel);
+  const isPaidModel = selectedModel?.tier === 'paid';
 
   const handleVerifyPassword = async () => {
     if (!password.trim()) {
@@ -51,6 +89,8 @@ export function SettingsPanel() {
   };
 
   const handleResetSettings = () => {
+    setDefaultProvider('openai');
+    setDefaultModel('gpt-3.5-turbo');
     setAutoPickThreshold(90);
     setMinSampleSize([5]);
     setSessionTimeout(30);
@@ -88,8 +128,8 @@ export function SettingsPanel() {
                   Session unlocked
                 </p>
                 <p className="mt-0.5 text-xs text-emerald-700/80 dark:text-emerald-200/70">
-                                  Your password is verified. Protected actions are available.
-                                </p>
+                  Your password is verified. Protected actions are available.
+                </p>
               </div>
             </div>
             <Button
@@ -137,6 +177,67 @@ export function SettingsPanel() {
           </div>
         )}
       </div>
+
+      {/* AI Provider & Model */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Bot className="h-4 w-4 text-indigo-500" />
+          <h3 className="text-sm font-semibold text-foreground/90">AI Provider & Model</h3>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs">Provider</Label>
+            <Select value={defaultProvider} onValueChange={setDefaultProvider}>
+              <SelectTrigger className="w-full glass-panel-hover">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="w-full glass-panel">
+                {PROVIDERS.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-xs">Model</Label>
+            <Select value={defaultModel} onValueChange={setDefaultModel}>
+              <SelectTrigger className="w-full glass-panel-hover">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="w-full glass-panel">
+                <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">Free</div>
+                {providerModels.filter((m) => m.tier === 'free').map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+                <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">Paid</div>
+                {providerModels.filter((m) => m.tier === 'paid').map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    <div className="flex items-center justify-between">
+                      {m.name}
+                      <Badge variant="secondary" className="text-xs">
+                        {m.tier}
+                      </Badge>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {isPaidModel && (
+            <p className="text-xs text-amber-600 dark:text-amber-400">
+              ⚠️ Paid model — password required on first use
+            </p>
+          )}
+        </div>
+      </div>
+
       {/* Appearance */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">

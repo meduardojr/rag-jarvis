@@ -7,23 +7,47 @@ const SCOPE_CLASSIFICATION_THRESHOLD = 0.85;
 
 // Out-of-scope message for consultant mode
 const OUT_OF_SCOPE_MESSAGE =
-  'This assistant only helps with software, architecture, tooling, and questions about the author\'s technical work. Please ask a question related to those topics.';
+  "This assistant only helps with software, architecture, tooling, and questions about the author's technical work. Please ask a question related to those topics.";
 
 // General advice system prompt for ungrounded path
 const GENERAL_ADVICE_SYSTEM_PROMPT =
-  'You are a helpful technical consultant. Provide general advice on software development, architecture, tooling, and deployment. Explain trade-offs and best practices. If asked about the author\'s specific stack or projects, note that the information isn\'t in the knowledge base.';
+  "You are a helpful technical consultant. Provide general advice on software development, architecture, tooling, and deployment. Explain trade-offs and best practices. If asked about the author's specific stack or projects, note that the information isn't in the knowledge base.";
 
-// Helper function to call OpenAI API
-async function callOpenAI(model: string, systemPrompt: string, userPrompt: string): Promise<string> {
-  if (!process.env.OPENAI_API_KEY) {
-    throw new Error('OPENAI_API_KEY is not set');
-  }
+type AIProvider = 'openai' | 'gemini' | 'groq';
 
+interface ModelConfig {
+  id: string;
+  name: string;
+  tier: 'free' | 'paid';
+  provider: AIProvider;
+}
+
+const AVAILABLE_MODELS: ModelConfig[] = [
+  { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', tier: 'free', provider: 'openai' },
+  { id: 'gpt-4o', name: 'GPT-4o', tier: 'paid', provider: 'openai' },
+  { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', tier: 'free', provider: 'gemini' },
+  { id: 'gemini-2.0-pro', name: 'Gemini 2.0 Pro', tier: 'paid', provider: 'gemini' },
+  { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant', tier: 'free', provider: 'groq' },
+  { id: 'llama-3.1-70b-versatile', name: 'Llama 3.1 70B Versatile', tier: 'paid', provider: 'groq' },
+];
+
+const PROVIDER_API_KEYS: Record<AIProvider, string | undefined> = {
+  openai: process.env.OPENAI_API_KEY,
+  gemini: process.env.GEMINI_API_KEY,
+  groq: process.env.GROQ_API_KEY,
+};
+
+async function callOpenAI(
+  model: string,
+  systemPrompt: string,
+  userPrompt: string,
+  apiKey: string,
+): Promise<string> {
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+      Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
       model,
@@ -42,6 +66,99 @@ async function callOpenAI(model: string, systemPrompt: string, userPrompt: strin
 
   const data = await response.json();
   return data.choices?.[0]?.message?.content || 'Failed to generate response';
+}
+
+async function callGemini(
+  model: string,
+  systemPrompt: string,
+  userPrompt: string,
+  apiKey: string,
+): Promise<string> {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }],
+        },
+        contents: [
+          {
+            parts: [{ text: userPrompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 1000,
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Gemini API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || 'Failed to generate response';
+}
+
+async function callGroq(
+  model: string,
+  systemPrompt: string,
+  userPrompt: string,
+  apiKey: string,
+): Promise<string> {
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      temperature: 0.7,
+      max_tokens: 1000,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Groq API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content || 'Failed to generate response';
+}
+
+async function callAIProvider(
+  provider: AIProvider,
+  model: string,
+  systemPrompt: string,
+  userPrompt: string,
+): Promise<string> {
+  const apiKey = PROVIDER_API_KEYS[provider];
+  if (!apiKey) {
+    throw new Error(`${provider.toUpperCase()}_API_KEY is not set`);
+  }
+
+  switch (provider) {
+    case 'openai':
+      return callOpenAI(model, systemPrompt, userPrompt, apiKey);
+    case 'gemini':
+      return callGemini(model, systemPrompt, userPrompt, apiKey);
+    case 'groq':
+      return callGroq(model, systemPrompt, userPrompt, apiKey);
+    default:
+      throw new Error(`Unknown provider: ${provider}`);
+  }
 }
 
 // Process a chunk's text for visitor mode: extract redaction instructions and return cleaned text
@@ -137,10 +254,10 @@ async function classifyQuestionWithJev(question: string): Promise<{
       is_relevant_topic: {
         type: 'noul',
         instructions:
-          'Is this question asking for advice, explanation, comparison, or help about software development, architecture, tooling, deployment, or the author\'s own technical skills, projects, and experience?',
+          "Is this question asking for advice, explanation, comparison, or help about software development, architecture, tooling, deployment, or the author's own technical skills, projects, and experience?",
         criteria: {
           true:
-            'The question is about software development, architecture, tooling, deployment, or the author\'s own technical work and experience.',
+            "The question is about software development, architecture, tooling, deployment, or the author's own technical work and experience.",
           false:
             'The question is unrelated to those, e.g. general trivia, small talk, politics, or other non-technical topics.',
         },
@@ -153,7 +270,7 @@ async function classifyQuestionWithJev(question: string): Promise<{
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${TYPESAFE_API_KEY}`,
+      Authorization: `Bearer ${TYPESAFE_API_KEY}`,
     },
     body: JSON.stringify(requestPayload),
   });
@@ -178,12 +295,41 @@ async function classifyQuestionWithJev(question: string): Promise<{
 
 export async function POST(request: NextRequest) {
   try {
-    const { question } = await request.json();
+    const { question, provider, model } = await request.json();
 
     if (!question || typeof question !== 'string') {
       return NextResponse.json(
         { error: 'Question is required and must be a string' },
-        { status: 400 }
+        { status: 400 },
+      );
+    }
+
+    // Read default provider/model from app_settings if not provided in request
+    const settings = await sql`
+      SELECT default_provider, default_model
+      FROM app_settings
+      WHERE id = 1
+    `;
+    const defaultProvider = (settings[0]?.default_provider as AIProvider) || 'openai';
+    const defaultModel = (settings[0]?.default_model as string) || 'gpt-3.5-turbo';
+
+    const selectedProvider = (provider || defaultProvider) as AIProvider;
+    const selectedModel = model || defaultModel;
+
+    // Validate the selected model exists
+    const modelConfig = AVAILABLE_MODELS.find((m) => m.id === selectedModel);
+    if (!modelConfig) {
+      return NextResponse.json(
+        { error: `Unknown model: ${selectedModel}` },
+        { status: 400 },
+      );
+    }
+
+    // Check the selected provider's API key is configured
+    if (!PROVIDER_API_KEYS[selectedProvider]) {
+      return NextResponse.json(
+        { error: `${selectedProvider.toUpperCase()}_API_KEY is not configured` },
+        { status: 500 },
       );
     }
 
@@ -233,19 +379,19 @@ export async function POST(request: NextRequest) {
       console.error('Error generating embedding:', embeddingError);
       return NextResponse.json(
         { error: 'Failed to generate question embedding' },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     if (!queryEmbedding) {
       return NextResponse.json(
         { error: 'Failed to generate question embedding' },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     const similarChunks = await sql`
-      SELECT 
+      SELECT
         c.id,
         c.chunk_text,
         c.entry_id,
@@ -261,7 +407,7 @@ export async function POST(request: NextRequest) {
     `;
 
     const relevantChunks = similarChunks.filter(
-      (chunk: any) => chunk.similarity > 0.5
+      (chunk: any) => chunk.similarity > 0.5,
     );
 
     let answer: string;
@@ -271,19 +417,20 @@ export async function POST(request: NextRequest) {
     if (relevantChunks.length === 0) {
       // Ungrounded path: call LLM with general advice prompt and no context
       try {
-        answer = await callOpenAI(
-          'gpt-3.5-turbo',
+        answer = await callAIProvider(
+          selectedProvider,
+          selectedModel,
           GENERAL_ADVICE_SYSTEM_PROMPT,
-          `Question: ${question}`
+          `Question: ${question}`,
         );
         // Prepend the notice constant
-        const notice = 'Note: this topic isn\'t covered in your knowledge base, so this is general advice, not based on your documented stack.';
+        const notice = "Note: this topic isn't covered in your knowledge base, so this is general advice, not based on your documented stack.";
         answer = notice + ' ' + answer;
         grounded = false;
       } catch (generationError) {
         console.error('Error generating general advice:', generationError);
         answer =
-          'Note: this topic isn\'t covered in your knowledge base, so this is general advice, not based on your documented stack. I encountered an error while trying to generate general advice. Please try again.';
+          "Note: this topic isn't covered in your knowledge base, so this is general advice, not based on your documented stack. I encountered an error while trying to generate general advice. Please try again.";
         grounded = false;
       }
     } else {
@@ -317,12 +464,12 @@ export async function POST(request: NextRequest) {
       sources = isOwner ? dedupedSources : undefined;
 
       const context = processedChunks.map((chunk) =>
-        `[From: ${chunk.title}]\n${chunk.cleanedText}`
+        `[From: ${chunk.title}]\n${chunk.cleanedText}`,
       ).join('\n\n---\n\n');
 
       // Consultant persona system prompt
       const consultantSystemPrompt =
-        'You are a helpful technical consultant. Advise on technical decisions and answer questions about the author\'s experience. Treat the provided context as the primary source. Prefer the author\'s documented stack and conventions. Explain trade-offs. Clearly state which parts the context does and does not cover. Follow any redaction instructions for visitors.';
+        "You are a helpful technical consultant. Advise on technical decisions and answer questions about the author's experience. Treat the provided context as the primary source. Prefer the author's documented stack and conventions. Explain trade-offs. Clearly state which parts the context does and does not cover. Follow any redaction instructions for visitors.";
 
       let baseSystemPrompt = consultantSystemPrompt;
       if (!isOwner && allRedactionInstructions.length > 0) {
@@ -332,15 +479,16 @@ export async function POST(request: NextRequest) {
       }
 
       try {
-        answer = await callOpenAI(
-          'gpt-3.5-turbo',
+        answer = await callAIProvider(
+          selectedProvider,
+          selectedModel,
           baseSystemPrompt,
-          `Context:\n${context}\n\nQuestion: ${question}`
+          `Context:\n${context}\n\nQuestion: ${question}`,
         );
       } catch (generationError) {
         console.error('Error generating answer:', generationError);
         answer =
-          'Note: this topic isn\'t covered in your knowledge base, so this is general advice, not based on your documented stack. I encountered an error while trying to generate an answer. Please try again.';
+          "Note: this topic isn't covered in your knowledge base, so this is general advice, not based on your documented stack. I encountered an error while trying to generate an answer. Please try again.";
         grounded = false;
         sources = undefined;
       }
@@ -362,7 +510,7 @@ export async function POST(request: NextRequest) {
     console.error('Error in consultant-chat:', error);
     return NextResponse.json(
       { error: 'Failed to process question' },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
