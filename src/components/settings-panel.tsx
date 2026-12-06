@@ -36,7 +36,7 @@ const PROVIDERS = [
 ] as const;
 
 const MODELS = [
-  { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', provider: 'openai', tier: 'free' },
+  { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'openai', tier: 'free' },
   { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', tier: 'paid' },
   { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', provider: 'gemini', tier: 'free' },
   { id: 'gemini-2.0-pro', name: 'Gemini 2.0 Pro', provider: 'gemini', tier: 'paid' },
@@ -90,7 +90,7 @@ export function SettingsPanel() {
 
   const handleResetSettings = () => {
     setDefaultProvider('openai');
-    setDefaultModel('gpt-3.5-turbo');
+    setDefaultModel('gpt-4o-mini');
     setAutoPickThreshold(90);
     setMinSampleSize([5]);
     setSessionTimeout(30);

@@ -21,13 +21,13 @@ export async function GET() {
       // Create default settings if they don't exist
       await sql`
         INSERT INTO app_settings (id, theme, default_provider, default_model, embedding_model)
-        VALUES (1, 'system', 'openai', 'gpt-3.5-turbo', 'text-embedding-3-small')
+        VALUES (1, 'system', 'openai', 'gpt-4o-mini', 'text-embedding-3-small')
         ON CONFLICT (id) DO NOTHING
       `;
       return NextResponse.json({
         theme: 'system',
         default_provider: 'openai',
-        default_model: 'gpt-3.5-turbo',
+        default_model: 'gpt-4o-mini',
         embedding_model: 'text-embedding-3-small',
         session_timeout_minutes: 30,
         auto_pick_threshold: 0.90,
@@ -65,7 +65,7 @@ export async function PUT(request: NextRequest) {
         1,
         COALESCE(${theme}, 'system'),
         COALESCE(${default_provider}, 'openai'),
-        COALESCE(${default_model}, 'gpt-3.5-turbo'),
+        COALESCE(${default_model}, 'gpt-4o-mini'),
         COALESCE(${session_timeout_minutes}, 30),
         COALESCE(${auto_pick_threshold}, 0.90),
         COALESCE(${min_sample_size}, 5)

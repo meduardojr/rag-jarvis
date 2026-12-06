@@ -74,7 +74,7 @@ Knowledge Base Reads: Viewing the knowledge base list (GET /api/knowledge-entrie
 | UI Components | Shadcn/UI + Lucide Icons |
 | Database | Neon (Postgres + pgvector) |
 | Embeddings | OpenAI text-embedding-3-small |
-| LLM Generation | gpt-3.5-turbo |
+| LLM Generation | gpt-4o-mini |
 | Deployment | Vercel |
 
 ## Getting Started
@@ -145,7 +145,7 @@ Request body:
 {
   "question": "What is my preferred backend stack?",
   "provider": "openai",
-  "model": "gpt-3.5-turbo"
+  "model": "gpt-4o-mini"
 }
 ```
 

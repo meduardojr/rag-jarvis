@@ -23,7 +23,7 @@ interface ModelConfig {
 }
 
 const AVAILABLE_MODELS: ModelConfig[] = [
-  { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', tier: 'free', provider: 'openai' },
+  { id: 'gpt-4o-mini', name: 'GPT-4o Mini', tier: 'free', provider: 'openai' },
   { id: 'gpt-4o', name: 'GPT-4o', tier: 'paid', provider: 'openai' },
   { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', tier: 'free', provider: 'gemini' },
   { id: 'gemini-2.0-pro', name: 'Gemini 2.0 Pro', tier: 'paid', provider: 'gemini' },
@@ -311,7 +311,7 @@ export async function POST(request: NextRequest) {
       WHERE id = 1
     `;
     const defaultProvider = (settings[0]?.default_provider as AIProvider) || 'openai';
-    const defaultModel = (settings[0]?.default_model as string) || 'gpt-3.5-turbo';
+    const defaultModel = (settings[0]?.default_model as string) || 'gpt-4o-mini';
 
     const selectedProvider = (provider || defaultProvider) as AIProvider;
     const selectedModel = model || defaultModel;

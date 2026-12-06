@@ -48,7 +48,7 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
   const [generatedPrompts, setGeneratedPrompts] = useState<Array<any>>([]);
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('system');
   const [defaultProvider, setDefaultProviderState] = useState<'openai' | 'gemini' | 'groq'>('openai');
-  const [defaultModel, setDefaultModelState] = useState<string>('gpt-3.5-turbo');
+  const [defaultModel, setDefaultModelState] = useState<string>('gpt-4o-mini');
   const [isLoadingAIConfig, setIsLoadingAIConfig] = useState(false);
 
   const loadData = async () => {
@@ -186,7 +186,7 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
 
       const data = await response.json();
       setDefaultProviderState(data?.default_provider || 'openai');
-      setDefaultModelState(data?.default_model || 'gpt-3.5-turbo');
+      setDefaultModelState(data?.default_model || 'gpt-4o-mini');
       return true;
     } catch {
       return false;
